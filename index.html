@@ -1,0 +1,850 @@
+<!doctype html><html><head><meta charset=utf8><title>Christmas Murdoku</title><meta name="claude:search" content="Interactive Christmas Murdoku logic puzzles for beginner English learners (A1/A2) with English and German instructions. Tap or drag letters onto a house grid, use the notepad, and find the murderer in four puzzles from a guided example to hard."><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Christmas Murdoku</title>
+<meta name="claude:search" content="Interactive Christmas logic game for English learners, like a murder-mystery sudoku. Read how to play, solve a class example (The Gingerbread House), then three puzzles of rising difficulty. Tap or drag letters onto a house floor plan, cross out squares on a notepad, and press Solve. Made for a laptop or smartboard screen.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,600;0,800;1,500&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: red title bar, then one wide stage. Play screens run three columns (clues | house plan | notepad + murderer) with a bottom dock holding tools and the Solve button. */
+:root {
+  --bg: #e9eff5;
+  --card: #ffffff;
+  --ink: #22262d;
+  --muted: #586170;
+  --red: #b3242d;
+  --red-d: #8d1a22;
+  --green: #1f7a4a;
+  --green-d: #17603a;
+  --gold: #f2b705;
+  --wood: #5a3a24;
+  --line: #d3dce6;
+  --sticky: #fff0a0;
+  --paper: #fffef6;
+  --focus: #1b5fd1;
+  --fd: "Bitter", Georgia, "Times New Roman", serif;
+  --fb: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--fb); font-size: 16px; line-height: 1.4;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, .cell:focus-visible, .pc:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.app { height: 100%; display: flex; flex-direction: column; gap: 10px; min-height: 0; max-width: 1800px; margin: 0 auto; }
+
+/* title bar */
+.bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: var(--red); color: #fff; border: 2px solid var(--red-d); border-radius: 12px; padding: 8px 16px; }
+.bar h1 { margin: 0; font-family: var(--fd); font-weight: 800; font-size: clamp(1.15rem, 2.2vw, 1.6rem); letter-spacing: .01em; }
+.steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.steps button { border: 2px solid rgba(255,255,255,.45); background: transparent; color: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: .92rem; }
+.steps button[aria-current="true"] { background: #fff; color: var(--red-d); border-color: #fff; }
+.steps button.done::after { content: " \2713"; }
+.steps button:disabled { opacity: .45; cursor: default; }
+
+.screens { flex: 1; min-height: 0; position: relative; }
+.screen { height: 100%; }
+@media (prefers-reduced-motion: no-preference) { .screen { animation: slidein .35s ease both; } }
+@keyframes slidein { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+
+/* intro */
+.intro { overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 4px; }
+.intro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.de { display: block; color: var(--muted); font-style: italic; font-weight: 600; font-size: .82em; line-height: 1.3; margin-top: 2px; }
+.icons .de { font-size: .78em; }
+.lead { margin: 0; font-size: clamp(1.1rem, 1.8vw, 1.4rem); }
+.rules { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 8px; font-size: clamp(1rem, 1.5vw, 1.2rem); }
+.box { background: var(--card); border: 3px solid var(--line); border-radius: 14px; padding: 12px 16px; min-width: 0; }
+.box h3 { margin: 0 0 8px; font-family: var(--fd); font-size: clamp(1.05rem, 1.6vw, 1.3rem); }
+.box.can { border-color: var(--green); } .box.can h3 { color: var(--green); }
+.box.cannot { border-color: var(--red); } .box.cannot h3 { color: var(--red); }
+.box.nextto, .box.words { border-color: #e1a72b; }
+.icons { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.icons figure { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.icons img { height: clamp(34px, 4.4vw, 52px); width: auto; max-width: 70px; object-fit: contain; }
+.icons .sq { height: clamp(34px, 4.4vw, 52px); }
+.nt { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.nt-grid { display: grid; grid-template-columns: repeat(3, clamp(34px, 4.4vw, 52px)); gap: 3px; flex: none; }
+.nt-grid span { aspect-ratio: 1; display: grid; place-items: center; border-radius: 4px; font-weight: 800; background: #f8d6d9; color: var(--red-d); }
+.nt-grid span.ok { background: #cdeed9; color: var(--green-d); }
+.nt-grid span.mid { background: #fff0c9; }
+.nt-grid img { width: 70%; }
+.nt p { margin: 0; flex: 1 1 220px; }
+.ntrow { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-start; }
+.nfig { margin: 0; flex: 1 1 150px; max-width: 230px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.nfig figcaption { font-size: .92rem; font-weight: 600; line-height: 1.3; }
+.ng { --s: clamp(30px, 3.3vw, 42px); display: grid; gap: 3px; width: max-content; }
+.ng.c3 { grid-template-columns: repeat(3, var(--s)); } .ng.c4 { grid-template-columns: repeat(4, var(--s)); }
+.ng span { height: var(--s); display: grid; place-items: center; border-radius: 4px; font-weight: 800; position: relative; }
+.ng .ok { background: #cdeed9; color: var(--green-d); } .ng .no { background: #f8d6d9; color: var(--red-d); }
+.ng .no.other { background: #d9e3f6; color: var(--red-d); border-left: 4px solid #3b2f2a; border-radius: 0 4px 4px 0; }
+.ng .obj { background: #fff0c9; } .ng .obj img { width: 72%; }
+.ng .bedcell { grid-column: span 2; background: #cdeed9; } .ng .bedcell img { width: 86%; }
+.ng .bedcell i { position: absolute; right: 2px; bottom: 1px; font-style: normal; font-size: .62rem; background: var(--green); color: #fff; border-radius: 999px; padding: 0 5px; line-height: 1.5; }
+.ntx { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ntx .leg { display: flex; gap: 10px; align-items: flex-start; flex: none; }
+.ntx .leg > span:last-child { min-width: 0; }
+.ntx .k { flex: none; width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; }
+.ntx .k.ok { background: #cdeed9; color: var(--green-d); } .ntx .k.no { background: #f8d6d9; color: var(--red-d); }
+.ntx .leg img { flex: none; width: 54px; height: auto; }
+.words p { margin: 0; font-weight: 600; }
+.go { position: sticky; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 18px; padding: 10px 0 4px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.big .de2 { display: block; font-family: var(--fb); font-weight: 700; font-size: .5em; opacity: .9; margin-top: -2px; }
+.big { background: var(--green); color: #fff; border: 0; border-radius: 999px; padding: 14px 40px; font-family: var(--fd); font-weight: 800; font-size: clamp(1.2rem, 2.2vw, 1.7rem); box-shadow: 0 4px 0 var(--green-d); }
+.big:hover { background: #248a54; }
+.big:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--green-d); }
+.link { background: none; border: 0; color: var(--muted); text-decoration: underline; font-weight: 600; }
+
+/* play layout */
+.play { --bw: min(44vw, calc((100vh - 235px) / var(--asp))); --cw: calc(var(--bw) / var(--n));
+  height: 100%; display: grid; grid-template-columns: minmax(230px, 1fr) auto minmax(250px, 1fr); gap: 18px; align-items: start; }
+.left, .right { min-height: 0; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 4px 2px 2px; }
+.ptitle { margin: 0; font-family: var(--fd); font-weight: 800; color: var(--red); font-size: clamp(1.4rem, 2.6vw, 2.1rem); line-height: 1.1; }
+.psub { margin: 0; color: var(--muted); font-weight: 600; }
+.clues { display: flex; flex-direction: column; gap: 8px; }
+.clue { display: grid; grid-template-columns: clamp(44px, 4.2vw, 62px) 1fr 34px; gap: 10px; align-items: center; background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; transition: border-color .2s, background .2s; }
+.clue .av { width: 100%; aspect-ratio: 1; border-radius: 6px; border: 2px solid #dbe2ea; background: #fff; }
+.clue h3 { margin: 0; font-family: var(--fd); font-weight: 800; color: var(--red); font-size: clamp(1rem, 1.5vw, 1.2rem); }
+.clue p { margin: 0; font-size: clamp(.9rem, 1.25vw, 1.05rem); font-weight: 600; }
+.badge { width: 32px; height: 32px; border-radius: 50%; background: var(--red); color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--red); display: grid; place-items: center; font-weight: 800; font-size: 1rem; }
+.clue.bad { border-color: #e0323c; background: #fff0f1; }
+
+.mid { display: flex; justify-content: center; }
+.rlabel { position: absolute; z-index: 1; pointer-events: none; background: #fbfaf6; color: #1d2733; border: 1.5px solid #1d2733; border-radius: 999px; padding: 0 calc(var(--bw) * .014); font-family: var(--fb); font-weight: 800; font-size: calc(var(--bw) * .0185); line-height: 1.5; letter-spacing: .02em; white-space: nowrap; }
+.wdw { position: absolute; z-index: 1; pointer-events: none; background: linear-gradient(135deg, #cfeeff, #8fcdf5); border: 2px solid #fff; border-radius: 3px; box-shadow: 0 0 0 1.5px #3a5d78; }
+.wdw::after { content: ""; position: absolute; background: #fff; }
+.wdw.h::after { left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; }
+.wdw.v::after { top: 50%; left: 0; right: 0; height: 2px; margin-top: -1px; }
+.pc.wt { box-shadow: inset 0 5px 0 #6fb4e0; } .pc.wb { box-shadow: inset 0 -5px 0 #6fb4e0; }
+.pc.wl { box-shadow: inset 5px 0 0 #6fb4e0; } .pc.wr { box-shadow: inset -5px 0 0 #6fb4e0; }
+.win-demo { position: relative; flex: none; width: clamp(44px, 5vw, 60px); aspect-ratio: 1; background: #fdebc8; border: 3px solid #4a3a2c; display: grid; place-items: center; margin-top: 8px; }
+.win-demo .wdw { top: -9px; left: 16%; width: 68%; height: 13px; }
+.win-demo b { width: 66%; aspect-ratio: 1; border-radius: 50%; background: var(--red); color: #fff; border: 2px solid #fff; display: grid; place-items: center; font-family: var(--fd); }
+.frame { display: grid; grid-template-columns: 26px var(--bw); grid-template-rows: 24px calc(var(--bw) * var(--asp)); background: var(--wood); padding: 6px 8px 8px 4px; border-radius: 16px; box-shadow: 0 6px 18px rgba(40,25,15,.3); }
+.cl { display: grid; grid-template-columns: repeat(var(--n), 1fr); color: #f6e2b8; font-weight: 800; text-align: center; align-items: center; }
+.rl { display: grid; grid-template-rows: var(--rows); color: #f6e2b8; font-weight: 800; text-align: center; align-items: center; }
+.board { position: relative; background-size: 100% 100%; width: var(--bw); height: calc(var(--bw) * var(--asp)); }
+.cells { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: var(--rows); }
+.cell { position: relative; background: transparent; border: 0; padding: 0; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.cell:hover { background: rgba(255,255,255,.22); }
+.cell.over { background: rgba(255,255,255,.5); outline: 3px dashed var(--focus); outline-offset: -4px; }
+.mx { position: absolute; inset: 15%; width: 70%; height: 70%; pointer-events: none; filter: drop-shadow(0 0 2px rgba(255,255,255,.9)); }
+.mx path { stroke: #d1242f; stroke-width: 11; stroke-linecap: round; fill: none; opacity: .9; }
+.tok { position: relative; width: calc(var(--cw) * .62); aspect-ratio: 1; border-radius: 50%; background: var(--red); color: #fff; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); display: grid; place-items: center; font-family: var(--fd); font-weight: 800; font-size: calc(var(--cw) * .32); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; z-index: 2; }
+.tok[data-k="V"] { background: #4b1319; }
+.tok img { display: none; pointer-events: none; }
+.tok.rev { border-color: var(--red); background: #fff; overflow: visible; }
+.tok.rev img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.tok.rev .lt { position: absolute; right: -10%; bottom: -10%; width: 46%; height: 46%; border-radius: 50%; background: var(--red); color: #fff; border: 2px solid #fff; display: grid; place-items: center; font-size: .5em; }
+.tok.bad { background: #e0323c; animation: wob .4s 2; }
+.tok.ghost { position: fixed; z-index: 1000; pointer-events: none; width: 62px; font-size: 24px; transform: translate(-50%, -60%) scale(1.1); opacity: .95; }
+body.dragging, body.dragging * { cursor: grabbing !important; }
+.cell.shake { animation: shake .4s; }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@keyframes wob { 50% { transform: scale(1.18); } }
+
+.sticky { margin: 0; background: var(--sticky); padding: 10px 14px; transform: rotate(-1.2deg); box-shadow: 0 3px 8px rgba(0,0,0,.18); font-family: var(--fd); font-style: italic; font-weight: 500; font-size: clamp(.9rem, 1.2vw, 1.05rem); }
+.pad { background: var(--paper); border: 1px solid #e3d9b8; border-top: 10px solid #d8c88d; padding: 8px 12px 12px; box-shadow: 0 3px 8px rgba(0,0,0,.16); }
+.pad-t { font-family: var(--fd); font-weight: 800; font-size: .95rem; color: #6a5a2a; margin-bottom: 6px; }
+.padgrid { display: grid; grid-template-columns: 22px repeat(var(--n), 1fr); max-width: min(300px, 34vh); margin: 0 auto; }
+.padgrid .hl { font-size: .8rem; font-weight: 800; color: #a09062; display: grid; place-items: center; min-height: 20px; }
+.pc { position: relative; aspect-ratio: 1; background: transparent; border: 1px solid #c8d3df; padding: 0; }
+.pc.bt { border-top: 3px solid #4a3a2c; } .pc.bl { border-left: 3px solid #4a3a2c; }
+.pc.bb { border-bottom: 3px solid #4a3a2c; } .pc.br { border-right: 3px solid #4a3a2c; }
+.pc:hover { background: rgba(0,0,0,.06); }
+.pc svg { position: absolute; inset: 12%; width: 76%; height: 76%; pointer-events: none; }
+.pc svg path { stroke: #3d4350; stroke-width: 9; stroke-linecap: round; fill: none; opacity: .85; }
+.murd { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.murd h3 { margin: 0; font-family: var(--fd); font-size: clamp(1.05rem, 1.5vw, 1.25rem); }
+.mline { min-height: 2.1rem; border-bottom: 3px solid var(--ink); margin: 4px 0 10px; font-family: var(--fd); font-style: italic; font-weight: 600; font-size: 1.5rem; color: var(--red); }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { display: flex; align-items: center; gap: 6px; background: #f4f7fa; border: 2px solid var(--line); border-radius: 999px; padding: 3px 12px 3px 4px; font-weight: 700; }
+.pick img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+.pick[aria-pressed="true"] { border-color: var(--red); background: #fdeaec; }
+.help { background: #eaf6ee; border: 2px solid #b6dcc3; border-radius: 10px; padding: 10px 14px; }
+.help h3 { margin: 0 0 6px; font-family: var(--fd); color: var(--green); font-size: 1.05rem; }
+.help ol { margin: 0 0 8px; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; font-size: .95rem; font-weight: 600; }
+.ghostbtn { background: #fff; border: 2px solid var(--green); color: var(--green-d); border-radius: 999px; padding: 4px 14px; font-weight: 800; }
+.ghostbtn:disabled { opacity: .5; cursor: default; }
+
+/* dock */
+.dock { flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 8px 14px; }
+.palette { display: flex; gap: 6px; flex: 0 1 auto; overflow-x: auto; padding: 4px 2px; max-width: 100%; }
+.chip { position: relative; flex: none; display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px 6px; background: #f4f7fa; border: 2px solid var(--line); border-radius: 12px; padding: 3px 8px 3px 4px; font-weight: 800; touch-action: pan-x; user-select: none; -webkit-user-select: none; }
+.chip .cf { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: #fff; display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--red); }
+.chip .cf img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.chip .cb { font-family: var(--fd); font-size: 1.15rem; color: var(--red); }
+.chip .cn { grid-column: 1 / -1; font-size: .7rem; font-weight: 700; color: var(--muted); text-align: center; line-height: 1; }
+.chip[aria-pressed="true"] { border-color: var(--focus); background: #e5eeff; box-shadow: 0 0 0 2px var(--focus); }
+.chip.placed { opacity: .55; }
+.chip.placed::after { content: "\2713"; position: absolute; top: -6px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: #fff; font-size: .7rem; display: grid; place-items: center; }
+.chip.need { animation: wob .4s 2; border-color: #e0323c; }
+.chip.tool .cb { font-size: 1.5rem; }
+.chip.tool .cf { box-shadow: none; border: 0; background: transparent; font-size: 1.3rem; font-weight: 800; color: var(--red); }
+.msg { flex: 1 1 220px; min-width: 0; font-weight: 700; font-size: clamp(.95rem, 1.3vw, 1.1rem); }
+.msg.warn { color: var(--red-d); } .msg.good { color: var(--green-d); }
+.solve { background: var(--green); color: #fff; border: 0; border-radius: 999px; padding: 10px 32px; font-family: var(--fd); font-weight: 800; font-size: clamp(1.1rem, 1.6vw, 1.4rem); box-shadow: 0 4px 0 var(--green-d); flex: none; }
+.solve:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--green-d); }
+.solve.next { background: var(--red); box-shadow: 0 4px 0 var(--red-d); }
+
+/* win overlay */
+.win { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(20,15,10,.5); padding: 16px; }
+.win-card { background: #fff; border-radius: 22px; border: 4px solid var(--gold); padding: 22px 34px 24px; text-align: center; max-width: 480px; width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+.stars { color: var(--gold); font-size: 2.6rem; letter-spacing: .2em; text-shadow: 0 2px 0 #b98a00; }
+.win-card h2 { margin: 2px 0 8px; font-family: var(--fd); font-size: 2.2rem; color: var(--red); }
+.win-av { width: 110px; height: 110px; border-radius: 50%; border: 4px solid var(--red); object-fit: cover; background: #fff; }
+.win-card p { margin: 8px 0 14px; font-size: 1.3rem; font-weight: 700; }
+.win-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .win-card { animation: pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+  .stars { animation: twinkle 1.4s ease-in-out infinite alternate; }
+}
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes twinkle { from { transform: scale(1); } to { transform: scale(1.12); } }
+
+/* narrow or short screens: stack and scroll */
+@media (max-width: 980px), (max-height: 560px) {
+  html, body { height: auto; }
+  .app { height: auto; min-height: 100%; }
+  .screens, .screen { height: auto; }
+  .intro { overflow: visible; }
+  .intro-grid { grid-template-columns: 1fr; }
+  .play { --bw: min(calc(100vw - 100px), 560px); grid-template-columns: 1fr; height: auto; }
+  .left, .right { max-height: none; overflow: visible; }
+  .mid { order: -1; }
+  .dock { position: sticky; bottom: 0; z-index: 20; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+}
+
+.art{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:var(--rows);z-index:0;overflow:hidden}
+.fl.wt{border-top:4px solid #2a1f1a}.fl.wb{border-bottom:4px solid #2a1f1a}.fl.wl{border-left:4px solid #2a1f1a}.fl.wr{border-right:4px solid #2a1f1a}
+.fl{border:1px solid rgba(0,0,0,.14)}
+.kit{background-color:#fbeccd;background-image:linear-gradient(45deg,#efd5a0 25%,transparent 25%,transparent 75%,#efd5a0 75%),linear-gradient(45deg,#efd5a0 25%,transparent 25%,transparent 75%,#efd5a0 75%);background-size:22px 22px;background-position:0 0,11px 11px}
+.liv{background-color:#e9b995;background-image:repeating-linear-gradient(90deg,transparent 0 13px,rgba(120,60,30,.25) 13px 14px)}
+.fl.bed{background-color:#cfe2f5;background-image:radial-gradient(rgba(255,255,255,.7) 1.5px,transparent 2px);background-size:10px 10px}
+.bat{background-color:#e0f4e8;background-image:linear-gradient(#a9d6bb 1px,transparent 1px),linear-gradient(90deg,#a9d6bb 1px,transparent 1px);background-size:15px 15px}
+.din{background-color:#fff1dc;background-image:repeating-linear-gradient(0deg,transparent 0 9px,rgba(198,47,55,.13) 9px 12px)}
+.stu{background-color:#cfe5d2;background-image:repeating-linear-gradient(45deg,transparent 0 8px,rgba(46,125,50,.16) 8px 9px),repeating-linear-gradient(-45deg,transparent 0 8px,rgba(46,125,50,.16) 8px 9px)}
+.gst{background-color:#e6dcf5;background-image:radial-gradient(rgba(255,255,255,.75) 2px,transparent 2.5px);background-size:14px 14px}
+.itm{padding:7%;display:flex;align-items:center;justify-content:center;pointer-events:none;min-width:0;min-height:0}
+.itm svg.ic{width:100%;height:100%}
+.tbl{width:100%;height:100%;background:#c62f37;border:4px solid #8a5a34;border-radius:9px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+.tip{background:#e8f1ff;color:#143a66;border-left:5px solid var(--focus);border-radius:8px;padding:8px 12px;font-weight:600}.tip .de{color:#35557f}
+</style>
+
+<div class="app">
+  <header class="bar">
+    <h1>Christmas Murdoku</h1>
+    <nav class="steps" id="steps" aria-label="Puzzles"></nav>
+  </header>
+
+  <div class="screens">
+    <section class="screen intro" id="s-intro">
+      <div class="intro-grid">
+        <div class="col">
+          <p class="lead">Find the <b>murderer</b>! Put every person in the house. Use the clues.<span class="de">Finde den <b>Mörder</b>! Setze jede Person ins Haus. Benutze die Hinweise.</span></p>
+          <ol class="rules">
+            <li>Each person has a <b>letter</b>. <b>V</b> is the victim. The others use the first letter of their name (Anna = <b>A</b>). Read the clue for each person.<span class="de">Jede Person hat einen <b>Buchstaben</b>. <b>V</b> ist das Opfer. Die anderen nehmen den ersten Buchstaben ihres Namens (Anna = <b>A</b>). Lies den Hinweis zu jeder Person.</span></li>
+            <li>Each <b>row</b> (&rarr;) has <b>one</b> person. Each <b>column</b> (&darr;) has <b>one</b> person. Do not use a row or column two times.<span class="de">In jeder <b>Zeile</b> (&rarr;) steht <b>eine</b> Person. In jeder <b>Spalte</b> (&darr;) steht <b>eine</b> Person. Benutze keine Zeile und keine Spalte zweimal.</span></li>
+            <li><b>V</b> is the victim. The victim was <b>alone</b> with the murderer in one room. The other person in the room is the murderer!<span class="de"><b>V</b> ist das Opfer. Das Opfer war mit dem Mörder <b>allein</b> in einem Raum. Die andere Person im Raum ist der Mörder!</span></li>
+            <li>Try your ideas on the <b>notepad</b> first. Use a pencil. Mistakes are OK!<span class="de">Probiere deine Ideen zuerst auf dem <b>Notizblock</b> aus. Benutze einen Bleistift. Fehler sind okay!</span></li>
+            <li>Write the letters in the big house grid. Then choose the murderer's name.<span class="de">Schreibe die Buchstaben in das große Hausgitter. Wähle dann den Namen des Mörders.</span></li>
+          </ol>
+          <div class="box can">
+            <h3>&#10004; A suspect CAN be here<span class="de">Ein Verdächtiger KANN hier sein</span></h3>
+            <div class="icons">
+              <figure><img data-ic="chair" alt=""><figcaption>chair<span class="de">Stuhl</span></figcaption></figure>
+              <figure><img data-ic="bed" alt=""><figcaption>bed (2 squares)<span class="de">Bett (2 Felder)</span></figcaption></figure>
+              <figure><img class="sq" data-ic="empty" alt=""><figcaption>empty square<span class="de">leeres Feld</span></figcaption></figure>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="box cannot">
+            <h3>&#10008; A suspect CANNOT be here<span class="de">Ein Verdächtiger KANN hier NICHT sein</span></h3>
+            <div class="icons">
+              <figure><img data-ic="table" alt=""><figcaption>table<span class="de">Tisch</span></figcaption></figure>
+              <figure><img data-ic="tv" alt=""><figcaption>TV<span class="de">Fernseher</span></figcaption></figure>
+              <figure><img data-ic="tree" alt=""><figcaption>Christmas tree<span class="de">Weihnachtsbaum</span></figcaption></figure>
+              <figure><img data-ic="plant" alt=""><figcaption>plant<span class="de">Pflanze</span></figcaption></figure>
+              <figure><img data-ic="bath" alt=""><figcaption>bath<span class="de">Badewanne</span></figcaption></figure>
+              <figure><img data-ic="fire" alt=""><figcaption>fireplace<span class="de">Kamin</span></figcaption></figure>
+              <figure><img data-ic="shelf" alt=""><figcaption>bookshelf<span class="de">Bücherregal</span></figcaption></figure>
+              <figure><img data-ic="present" alt=""><figcaption>present<span class="de">Geschenk</span></figcaption></figure>
+            </div>
+          </div>
+          <div class="box nextto">
+            <h3>&ldquo;Next to&rdquo; = touching a side, in the same room<span class="de">&bdquo;Neben&ldquo; = eine Seite berühren, im selben Raum</span></h3>
+            <div class="ntrow">
+              <figure class="nfig">
+                <div class="ng c3" aria-hidden="true">
+                  <span class="no">&#10008;</span><span class="ok">&#10004;</span><span class="no">&#10008;</span>
+                  <span class="ok">&#10004;</span><span class="obj"><img data-ic="plant" alt=""></span><span class="ok">&#10004;</span>
+                  <span class="no">&#10008;</span><span class="ok">&#10004;</span><span class="no">&#10008;</span>
+                </div>
+                <figcaption>Next to the plant: the <b>4 squares</b> that touch a side.<span class="de">Neben der Pflanze: die <b>4 Felder</b>, die mit einer Seite berühren.</span></figcaption>
+              </figure>
+              <figure class="nfig">
+                <div class="ng c3" aria-hidden="true">
+                  <span class="no">&#10008;</span><span class="ok">&#10004;</span><span class="no other">&#10008;</span>
+                  <span class="ok">&#10004;</span><span class="obj"><img data-ic="plant" alt=""></span><span class="no other">&#10008;</span>
+                  <span class="no">&#10008;</span><span class="ok">&#10004;</span><span class="no other">&#10008;</span>
+                </div>
+                <figcaption>A wall? Another room is <b>not</b> next to it.<span class="de">Eine Wand? Ein anderer Raum ist <b>nicht</b> daneben.</span></figcaption>
+              </figure>
+              <figure class="nfig">
+                <div class="ng c4" aria-hidden="true">
+                  <span class="no">&#10008;</span><span class="ok">&#10004;</span><span class="ok">&#10004;</span><span class="no">&#10008;</span>
+                  <span class="ok">&#10004;</span><span class="bedcell"><img data-ic="bed" alt=""><i>&#10004; ON</i></span><span class="ok">&#10004;</span>
+                  <span class="no">&#10008;</span><span class="ok">&#10004;</span><span class="ok">&#10004;</span><span class="no">&#10008;</span>
+                </div>
+                <figcaption>You can be <b>on</b> a bed. Next to a bed = next to <b>either</b> square.<span class="de">Du kannst <b>auf</b> einem Bett sein. Neben einem Bett = neben <b>einem</b> der beiden Felder.</span></figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="box nextto">
+            <h3>&ldquo;In front of a window&rdquo;<span class="de">&bdquo;Vor einem Fenster&ldquo;</span></h3>
+            <div class="nt">
+              <div class="win-demo" aria-hidden="true"><i class="wdw h"></i><b>A</b></div>
+              <p>Windows are on the <b>outside walls</b> of the house. A person in a square with a window on its outside wall is in front of that window.<span class="de">Fenster sind in den <b>Außenwänden</b> des Hauses. Eine Person in einem Feld mit einem Fenster an der Außenwand steht vor diesem Fenster.</span></p>
+            </div>
+          </div>
+          <div class="box words">
+            <h3>Words in the clues<span class="de">Wörter in den Hinweisen</span></h3>
+            <p>in the same <b>room</b> as &middot; in the same <b>row</b> as &middot; in the same <b>column</b> as &middot; <b>not</b> &middot; <b>alone</b> &middot; <b>sitting on</b> &middot; in front of a <b>window</b></p>
+            <p class="de">im selben <b>Raum</b> wie &middot; in derselben <b>Zeile</b> wie &middot; in derselben <b>Spalte</b> wie &middot; <b>nicht</b> &middot; <b>allein</b> &middot; <b>sitzt auf</b> &middot; vor einem <b>Fenster</b></p>
+          </div>
+        </div>
+      </div>
+      <div class="go">
+        <button class="big" id="go" type="button"><span id="goT">Let's start &rarr;</span><span class="de2" id="goDe">Los geht's!</span></button>
+        <button class="link" id="reset" type="button" hidden>Start over</button>
+      </div>
+    </section>
+
+    <section class="screen" id="s-play" hidden></section>
+  </div>
+
+  <footer class="dock" id="dock" hidden>
+    <div class="palette" id="palette" role="toolbar" aria-label="Pencil and people"></div>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+    <button class="solve" id="solve" type="button">Solve</button>
+  </footer>
+</div>
+
+<div class="win" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="winT">
+  <div class="win-card">
+    <div class="stars" aria-hidden="true">&#9733;&#9733;&#9733;</div>
+    <h2 id="winT">Case solved!</h2>
+    <img class="win-av" id="winAv" alt="">
+    <p id="winP"></p>
+    <div class="win-btns">
+      <button class="ghostbtn" id="winLook" type="button">Look at the board</button>
+      <button class="solve next" id="winNext" type="button">Next puzzle &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+//#LOGIC-START
+var ROOMS = { K: 'Kitchen', L: 'Living Room', B: 'Bedroom', D: 'Dining Room', S: 'Study', T: 'Bathroom', Y: 'Library', G: 'Guest Room', M: 'Main Bedroom' };
+var OBJ = { table: 'a table', tv: 'a TV', tree: 'a Christmas tree', plant: 'a plant', bath: 'a bath', fire: 'a fireplace', shelf: 'a bookshelf', present: 'a present', chair: 'a chair', bed: 'a bed' };
+var BLOCK = { table: 1, tv: 1, tree: 1, plant: 1, bath: 1, fire: 1, shelf: 1, present: 1 };
+var PUZZLES = [{"id":"ginger","nav":"Example","title":"The Gingerbread House","stars":0,"sub":"Let’s solve this one together! Mr. Humbug is dead. Who did it?","cols":"ABCD","asp":1,"rows":[25.0,25.0,25.0,25.0],"windows":[["t",0,0],["l",2,0],["r",1,3]],"labels":[{"t":"KITCHEN","r":0,"c":0,"edge":"t"},{"t":"LIVING ROOM","r":0,"c":2,"edge":"t"},{"t":"BEDROOM","r":2,"c":0,"edge":"t"}],"g":["K: K:plant L: L:tree","K:chair K: L: L:","B: B: B: L:","B:bed B:bed B: L:tv"],"people":[{"k":"V","name":"Mr. Humbug","text":"The victim. He was alone with the murderer."},{"k":"A","name":"Anna","text":"She was next to a Christmas tree.","cond":[["next","tree"]]},{"k":"T","name":"Tom","text":"He was sitting on a chair.","cond":[["on","chair"]]},{"k":"R","name":"Rose","text":"She was on a bed.","cond":[["on","bed"]]}],"sol":{"V":"D3","A":"C1","T":"A2","R":"B4"},"murderer":"A","items":[{"t":"chair","r":1,"c":0,"w":1,"h":1},{"t":"plant","r":0,"c":1,"w":1,"h":1},{"t":"tree","r":0,"c":3,"w":1,"h":1},{"t":"bed","r":3,"c":0,"w":2,"h":1},{"t":"tv","r":3,"c":3,"w":1,"h":1}],"tip":false,"empty":0,"steps":["Tom (T) is sitting on a chair. There is only one chair in the house: A2. Write T in A2. Cross out the rest of row 2 and column A.","Rose (R) is on a bed. The bed has 2 squares: A4 and B4. Column A is used, so Rose is in B4. Cross out the rest of row 4 and column B.","Anna (A) is next to the Christmas tree. The squares next to the tree (in the same room) are C1 and D2. Row 2 is used by Tom, so Anna is in C1. Cross out the rest of row 1 and column C.","Only one square is left: D3 (row 3, column D). That is the victim V, Mr. Humbug.","Who is in the Living Room with Mr. Humbug? Anna! They are alone together. Anna is the murderer."]},{"id":"easy","nav":"Easy","title":"Santa's Cabin","stars":1,"sub":"It is Christmas Eve at the cabin. Someone is dead! Who did it?","cols":"ABCDE","asp":1,"rows":[20.0,20.0,20.0,20.0,20.0],"windows":[["t",0,1],["l",2,0],["b",4,2],["r",2,4]],"labels":[{"t":"KITCHEN","r":0,"c":2,"edge":"t"},{"t":"BATHROOM","r":1,"c":4,"edge":"t"},{"t":"BEDROOM","r":2,"c":0,"edge":"t"},{"t":"LIVING ROOM","r":2,"c":2,"edge":"t"}],"g":["K:table K:table K: K: T:bath","K:plant K: K: K:chair T:","B: B: L: L: L:tree","B:bed B: L: L: L:","B:bed B: L: L: L:tv"],"people":[{"k":"V","name":"Mr. Scrooge","text":"The victim. He was alone with the murderer."},{"k":"C","name":"Carol","text":"She was next to a TV. She was next to a Christmas tree.","cond":[["next","tv"],["next","tree"]]},{"k":"B","name":"Ben","text":"He was in the Kitchen. He was next to a table.","cond":[["room","K"],["next","table"]]},{"k":"N","name":"Noel","text":"He was in the Bedroom.","cond":[["room","B"]]},{"k":"H","name":"Holly","text":"She was on a bed.","cond":[["on","bed"]]}],"sol":{"V":"D2","C":"E4","B":"C1","N":"B3","H":"A5"},"murderer":"B","items":[{"t":"table","r":0,"c":0,"w":2,"h":1},{"t":"chair","r":1,"c":3,"w":1,"h":1},{"t":"plant","r":1,"c":0,"w":1,"h":1},{"t":"bath","r":0,"c":4,"w":1,"h":1},{"t":"bed","r":3,"c":0,"w":1,"h":2},{"t":"tree","r":2,"c":4,"w":1,"h":1},{"t":"tv","r":4,"c":4,"w":1,"h":1}],"tip":true,"empty":1},{"id":"medium","nav":"Medium","title":"Snowy Hotel","stars":2,"sub":"A big snowstorm! Nobody can leave the hotel. And Mr. Frost is dead.","cols":"ABCDEF","asp":1,"rows":[16.667,16.667,16.667,16.667,16.667,16.667],"windows":[["t",0,2],["l",3,0],["b",5,1],["b",5,3],["r",2,5]],"labels":[{"t":"KITCHEN","r":0,"c":1,"edge":"t"},{"t":"DINING ROOM","r":0,"c":2,"edge":"t"},{"t":"STUDY","r":2,"c":1,"edge":"t"},{"t":"BEDROOM","r":2,"c":3,"edge":"t"},{"t":"LIVING ROOM","r":4,"c":0,"edge":"t"},{"t":"BATHROOM","r":4,"c":4,"edge":"t"}],"g":["K:plant K: D: D:table D:table D:chair","K: K: D:chair D:table D:table D:","S:shelf S: S: B: B: D:","S: S: S:chair B:bed B:bed B:","L: L: L: L:tree T: T:bath","L:tv L: L:chair L: T: T:plant"],"people":[{"k":"V","name":"Mr. Frost","text":"The victim. He was alone with the murderer."},{"k":"N","name":"Nick","text":"He was in the Study. He was sitting on a chair.","cond":[["room","S"],["on","chair"]]},{"k":"J","name":"Joy","text":"She was not in the Bedroom.","cond":[["nroom","B"]]},{"k":"E","name":"Eve","text":"She was in the Kitchen.","cond":[["room","K"]]},{"k":"R","name":"Rudy","text":"He was sitting on a chair.","cond":[["on","chair"]]},{"k":"S","name":"Sam","text":"He was in front of a window.","cond":[["window"]]}],"sol":{"V":"B3","N":"C4","J":"E5","E":"A2","R":"F1","S":"D6"},"murderer":"N","items":[{"t":"plant","r":0,"c":0,"w":1,"h":1},{"t":"table","r":0,"c":3,"w":2,"h":2},{"t":"chair","r":1,"c":2,"w":1,"h":1},{"t":"chair","r":0,"c":5,"w":1,"h":1},{"t":"shelf","r":2,"c":0,"w":1,"h":1},{"t":"chair","r":3,"c":2,"w":1,"h":1},{"t":"bed","r":3,"c":3,"w":2,"h":1},{"t":"tv","r":5,"c":0,"w":1,"h":1},{"t":"tree","r":4,"c":3,"w":1,"h":1},{"t":"chair","r":5,"c":2,"w":1,"h":1},{"t":"bath","r":4,"c":5,"w":1,"h":1},{"t":"plant","r":5,"c":5,"w":1,"h":1}],"tip":true,"empty":1},{"id":"hard","nav":"Hard","title":"Winter Mansion","stars":3,"sub":"A big Christmas party at the mansion. Lord Winter is dead. Find the murderer!","cols":"ABCDEFG","asp":1,"rows":[14.286,14.286,14.286,14.286,14.286,14.286,14.286],"windows":[["t",0,1],["t",0,2],["l",4,0],["b",6,2],["b",6,4],["r",2,6]],"labels":[{"t":"KITCHEN","r":0,"c":1,"edge":"t"},{"t":"DINING ROOM","r":0,"c":6,"edge":"t"},{"t":"LIBRARY","r":2,"c":1,"edge":"t"},{"t":"BATHROOM","r":2,"c":2,"edge":"t"},{"t":"MAIN BEDROOM","r":3,"c":4,"edge":"t"},{"t":"GUEST ROOM","r":4,"c":2,"edge":"t"},{"t":"LIVING ROOM","r":5,"c":0,"edge":"t"}],"g":["K:plant K: K: D:chair D:table D:table D:","K: K:table K:table D: D:table D:table D:chair","Y:shelf Y: T: T:bath D: D: D:","Y:shelf Y: T: T: M: M: M:fire","Y: Y:chair G: G: M: M:bed M:","L: L:chair G:bed G:bed M: M:bed M:plant","L:tree L: L: L:present L: L: L:tv"],"people":[{"k":"V","name":"Lord Winter","text":"The victim. He was alone with the murderer."},{"k":"H","name":"Hope","text":"She was in the same column as a table. She was not next to a bookshelf. She was not in the Living Room.","cond":[["col","table"],["notnext","shelf"],["nroom","L"]]},{"k":"G","name":"Gabe","text":"He was in the same room as a plant.","cond":[["sroom","plant"]]},{"k":"I","name":"Ivy","text":"She was in front of a window.","cond":[["window"]]},{"k":"T","name":"Tim","text":"He was in the Guest Room.","cond":[["room","G"]]},{"k":"M","name":"Mary","text":"She was in the same column as a present.","cond":[["col","present"]]},{"k":"C","name":"Chris","text":"He was in the same column as a table. He was in the same room as a plant. He was not next to a table.","cond":[["col","table"],["sroom","plant"],["notnext","table"]]}],"sol":{"V":"G3","H":"B5","G":"A2","I":"E7","T":"C6","M":"D1","C":"F4"},"murderer":"M","items":[{"t":"plant","r":0,"c":0,"w":1,"h":1},{"t":"table","r":1,"c":1,"w":2,"h":1},{"t":"table","r":0,"c":4,"w":2,"h":2},{"t":"chair","r":0,"c":3,"w":1,"h":1},{"t":"chair","r":1,"c":6,"w":1,"h":1},{"t":"shelf","r":2,"c":0,"w":1,"h":1},{"t":"shelf","r":3,"c":0,"w":1,"h":1},{"t":"chair","r":4,"c":1,"w":1,"h":1},{"t":"bath","r":2,"c":3,"w":1,"h":1},{"t":"bed","r":4,"c":5,"w":1,"h":2},{"t":"fire","r":3,"c":6,"w":1,"h":1},{"t":"plant","r":5,"c":6,"w":1,"h":1},{"t":"bed","r":5,"c":2,"w":2,"h":1},{"t":"tree","r":6,"c":0,"w":1,"h":1},{"t":"chair","r":5,"c":1,"w":1,"h":1},{"t":"gift","r":6,"c":3,"w":1,"h":1},{"t":"tv","r":6,"c":6,"w":1,"h":1}],"tip":true,"empty":1}];
+PUZZLES.forEach(function (p) {
+  p.grid = p.g.map(function (row) { return row.split(' ').map(function (c) { var a = c.split(':'); return { room: a[0], obj: a[1] }; }); });
+  p.n = p.grid.length;
+  p.solPos = {};
+  Object.keys(p.sol).forEach(function (k) { p.solPos[k] = [parseInt(p.sol[k].slice(1), 10) - 1, p.cols.indexOf(p.sol[k][0])]; });
+});
+function neigh(p, r, c) {
+  var out = [], d = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (var i = 0; i < 4; i++) {
+    var rr = r + d[i][0], cc = c + d[i][1];
+    if (rr >= 0 && rr < p.n && cc >= 0 && cc < p.n && p.grid[rr][cc].room === p.grid[r][c].room) out.push(p.grid[rr][cc]);
+  }
+  return out;
+}
+function condOK(p, cd, r, c) {
+  var t = cd[0], a = cd[1], g = p.grid;
+  if (t === 'next') return g[r][c].obj !== a && neigh(p, r, c).some(function (x) { return x.obj === a; });
+  if (t === 'nroom') return g[r][c].room !== a;
+  if (t === 'sroom') return g.some(function (row) { return row.some(function (x) { return x.room === g[r][c].room && x.obj === a; }); });
+  if (t === 'srow') return g[r].some(function (x) { return x.obj === a; });
+  if (t === 'notnext') return !neigh(p, r, c).some(function (x) { return x.obj === a; });
+  if (t === 'room') return g[r][c].room === a;
+  if (t === 'on') return g[r][c].obj === a;
+  if (t === 'col') return g.some(function (row) { return row[c].obj === a; });
+  if (t === 'window') return (p.windows || []).some(function (w) { return w[1] === r && w[2] === c; });
+  return false;
+}
+function evaluate(p, pos, murd) {
+  var keys = p.people.map(function (x) { return x.k; });
+  var missing = keys.filter(function (k) { return !pos[k]; });
+  if (missing.length) return { code: 'missing', keys: missing };
+  for (var dim = 0; dim < 2; dim++) {
+    var seen = {};
+    keys.forEach(function (k) { var v = pos[k][dim]; (seen[v] = seen[v] || []).push(k); });
+    var dup = [];
+    Object.keys(seen).forEach(function (v) { if (seen[v].length > 1) dup = dup.concat(seen[v]); });
+    if (dup.length) return { code: dim ? 'col' : 'row', keys: dup };
+  }
+  var bad = [];
+  p.people.forEach(function (x) {
+    if (x.k === 'V') return;
+    var r = pos[x.k][0], c = pos[x.k][1];
+    if (!x.cond.every(function (cd) { return condOK(p, cd, r, c); })) bad.push(x.k);
+  });
+  if (bad.length) return { code: 'clue', keys: bad };
+  var vroom = p.grid[pos.V[0]][pos.V[1]].room;
+  var mates = keys.filter(function (k) { return k !== 'V' && p.grid[pos[k][0]][pos[k][1]].room === vroom; });
+  if (mates.length !== 1) return { code: 'alone', keys: ['V'].concat(mates) };
+  if (!murd) return { code: 'pick', mate: mates[0] };
+  if (murd !== mates[0]) return { code: 'wrongM', mate: mates[0] };
+  return { code: 'ok', murderer: mates[0] };
+}
+if (typeof module !== 'undefined') module.exports = { PUZZLES: PUZZLES, evaluate: evaluate, condOK: condOK, BLOCK: BLOCK };
+//#LOGIC-END
+</script>
+
+<script>
+var P=function(i){return '<svg xmlns="http://www.w3.org/2000/svg" class="ic" viewBox="0 0 48 48">'+i+'</svg>'};
+var ICON={
+chair:P('<rect x="13" y="4" width="22" height="24" rx="5" fill="#8a5a34" stroke="#4a2e18" stroke-width="2"/><rect x="17" y="8" width="14" height="14" rx="3" fill="#a9703f"/><rect x="10" y="26" width="28" height="11" rx="4" fill="#c62f37" stroke="#7d1a20" stroke-width="2"/><rect x="12" y="37" width="5" height="8" rx="1" fill="#4a2e18"/><rect x="31" y="37" width="5" height="8" rx="1" fill="#4a2e18"/>'),
+bed:P('<rect x="5" y="3" width="38" height="42" rx="5" fill="#6b4226" stroke="#3d2412" stroke-width="2"/><rect x="9" y="7" width="30" height="11" rx="5" fill="#fff" stroke="#bbb"/><rect x="8" y="21" width="32" height="21" rx="3" fill="#c62f37" stroke="#7d1a20" stroke-width="1.5"/><rect x="8" y="21" width="32" height="6" fill="#fff"/><circle cx="18" cy="34" r="2" fill="#ffd54f"/><circle cx="30" cy="34" r="2" fill="#ffd54f"/>'),
+tree:P('<rect x="21" y="38" width="6" height="8" fill="#6b4226"/><path d="M24 12L10 28h28z" fill="#2e8b4a" stroke="#1b5a2e" stroke-width="1.5"/><path d="M24 20L7 38h34z" fill="#37a05a" stroke="#1b5a2e" stroke-width="1.5"/><path d="M24 4l2.4 5.2 5.4.6-4 3.7 1.2 5.4L24 16l-5 2.9 1.2-5.4-4-3.7 5.4-.6z" fill="#ffd54f" stroke="#c9a017"/><circle cx="18" cy="30" r="2.4" fill="#d32f2f"/><circle cx="30" cy="33" r="2.4" fill="#ffd54f"/><circle cx="24" cy="24" r="2" fill="#4fc3f7"/><circle cx="14" cy="36" r="2" fill="#ffd54f"/><circle cx="34" cy="38" r="2" fill="#d32f2f"/>'),
+bath:P('<rect x="4" y="14" width="40" height="24" rx="10" fill="#fff" stroke="#6b7b86" stroke-width="2"/><rect x="9" y="19" width="30" height="14" rx="7" fill="#7cc7f0"/><path d="M13 25q4-3 8 0t8 0 6 0" stroke="#fff" stroke-width="2" fill="none"/><rect x="9" y="6" width="5" height="9" rx="2" fill="#9aa7b0"/><circle cx="11.5" cy="6" r="3.5" fill="#c9d3d9"/><circle cx="12" cy="3" r="1.5" fill="#fff"/><circle cx="16" cy="2" r="1" fill="#fff"/><rect x="10" y="38" width="5" height="5" fill="#9aa7b0"/><rect x="33" y="38" width="5" height="5" fill="#9aa7b0"/>'),
+plant:P('<path d="M24 28C14 26 8 16 10 6c10 0 16 8 14 22z" fill="#2e8b4a" stroke="#1b5a2e" stroke-width="1.5"/><path d="M24 28C34 26 40 16 38 6c-10 0-16 8-14 22z" fill="#37a05a" stroke="#1b5a2e" stroke-width="1.5"/><path d="M24 30C22 20 23 12 24 3c3 8 3 17 0 27z" fill="#43b56a" stroke="#1b5a2e" stroke-width="1.5"/><path d="M12 28h24l-3 16H15z" fill="#c8693c" stroke="#7a3a1b" stroke-width="2"/><rect x="10" y="26" width="28" height="5" rx="2" fill="#d97a4a" stroke="#7a3a1b" stroke-width="1.5"/>'),
+table:P('<circle cx="24" cy="24" r="21" fill="#8a5a34" stroke="#4a2e18" stroke-width="2"/><circle cx="24" cy="24" r="17" fill="#c62f37"/><circle cx="24" cy="24" r="17" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><circle cx="24" cy="24" r="7" fill="#fff" stroke="#bbb"/><path d="M24 20c3 0 3 8 0 8s-3-8 0-8z" fill="#d32f2f"/><circle cx="24" cy="12" r="3" fill="#fff" stroke="#bbb"/><circle cx="24" cy="36" r="3" fill="#fff" stroke="#bbb"/>'),
+fire:P('<rect x="3" y="4" width="42" height="40" rx="3" fill="#a64b3c" stroke="#5a1f15" stroke-width="2"/><path d="M3 16h42M3 28h42M3 40h42M14 4v12M30 4v12M8 16v12M24 16v12M38 16v12M14 28v12M30 28v12" stroke="#7a2e22" stroke-width="1.5"/><rect x="11" y="14" width="26" height="28" rx="12" fill="#2a1f1a"/><path d="M24 40c-9 0-10-8-5-13 1 4 3 4 4 3-2-6 2-10 4-12 0 6 7 8 7 14 0 5-5 8-10 8z" fill="#ff8f1f"/><path d="M24 40c-5 0-6-5-3-8 1 2 2 2 3 1 0 2 5 3 3 7z" fill="#ffd54f"/><path d="M6 6h8v8l-4 3-4-3z" fill="#2e8b4a" stroke="#1b5a2e"/><path d="M34 6h8v8l-4 3-4-3z" fill="#c62f37" stroke="#7d1a20"/><rect x="5" y="4" width="10" height="3" fill="#fff"/><rect x="33" y="4" width="10" height="3" fill="#fff"/>'),
+gift:P('<rect x="7" y="18" width="34" height="26" rx="2" fill="#2e8b4a" stroke="#1b5a2e" stroke-width="2"/><rect x="4" y="12" width="40" height="9" rx="2" fill="#37a05a" stroke="#1b5a2e" stroke-width="2"/><rect x="21" y="12" width="6" height="32" fill="#ffd54f"/><path d="M24 12c-8-10-14-2-8 0zM24 12c8-10 14-2 8 0z" fill="#ffd54f" stroke="#c9a017" stroke-width="1.5"/>')
+};
+
+var BEDV='<rect x="4" y="3" width="40" height="90" rx="6" fill="#6b4226" stroke="#3d2412" stroke-width="2"/><rect x="8" y="7" width="15" height="17" rx="6" fill="#fff" stroke="#bbb"/><rect x="25" y="7" width="15" height="17" rx="6" fill="#fff" stroke="#bbb"/><rect x="8" y="28" width="32" height="61" rx="3" fill="#c62f37" stroke="#7d1a20" stroke-width="1.5"/><rect x="8" y="28" width="32" height="9" fill="#fff"/><circle cx="24" cy="56" r="3" fill="#ffd54f"/><circle cx="15" cy="72" r="3" fill="#ffd54f"/><circle cx="33" cy="72" r="3" fill="#ffd54f"/>';
+ICON.bedV='<svg xmlns="http://www.w3.org/2000/svg" class="ic" viewBox="0 0 48 96">'+BEDV+'</svg>';
+ICON.bedH='<svg xmlns="http://www.w3.org/2000/svg" class="ic" viewBox="0 0 96 48"><g transform="matrix(0,-1,1,0,0,48)">'+BEDV+'</g></svg>';
+ICON.tv=P('<rect x="5" y="7" width="38" height="28" rx="4" fill="#37474f" stroke="#1c262b" stroke-width="2"/><rect x="9" y="11" width="30" height="20" rx="2" fill="#6ec6f2"/><path d="M24 14l6 10h-12z" fill="#2e8b4a"/><circle cx="24" cy="14" r="1.6" fill="#ffd54f"/><rect x="19" y="35" width="10" height="4" fill="#546e7a"/><rect x="12" y="39" width="24" height="5" rx="2" fill="#37474f"/>');
+ICON.shelf=P('<rect x="4" y="4" width="40" height="40" rx="3" fill="#8a5a34" stroke="#4a2e18" stroke-width="2"/><rect x="8" y="8" width="32" height="32" fill="#5a3a24"/><path d="M8 20h32M8 30h32" stroke="#8a5a34" stroke-width="2"/><g><rect x="10" y="9" width="4" height="10" fill="#c62f37"/><rect x="15" y="11" width="4" height="8" fill="#2e8b4a"/><rect x="20" y="9" width="5" height="10" fill="#ffd54f"/><rect x="27" y="10" width="4" height="9" fill="#4fc3f7"/><rect x="33" y="9" width="4" height="10" fill="#c62f37"/><rect x="10" y="22" width="5" height="8" fill="#ffd54f"/><rect x="17" y="21" width="4" height="9" fill="#c62f37"/><rect x="23" y="22" width="5" height="8" fill="#2e8b4a"/><rect x="30" y="21" width="6" height="9" fill="#4fc3f7"/><rect x="10" y="32" width="4" height="7" fill="#2e8b4a"/><rect x="16" y="31" width="5" height="8" fill="#c62f37"/><rect x="23" y="32" width="4" height="7" fill="#ffd54f"/><rect x="29" y="31" width="6" height="8" fill="#c62f37"/></g>');
+var FLOOR={"Kitchen":"kit","Living Room":"liv","Bedroom":"bed","Main Bedroom":"bed","Bathroom":"bat","Dining Room":"din","Study":"stu","Library":"stu","Guest Room":"gst"};
+var NAMES={tv:"TV",plant:"plant",tree:"Christmas tree",table:"table",bath:"bath",shelf:"bookshelf",chair:"chair",bed:"bed (2 squares)",fire:"fireplace",gift:"present"};
+var cap=function(c){return '<path d="M18 26C16 10 26 8 32 8s16 2 14 18c-2-8-6-10-14-10s-12 2-14 10z" fill="'+c+'"/>'};
+var bob=function(c){return '<path d="M17 30C14 12 23 7 32 7s18 5 15 23c0 3-1 6-3 6V22c-5 2-9 0-12-4-3 4-7 6-12 4v14c-2 0-3-3-3-6z" fill="'+c+'"/>'};
+var sides=function(c){return '<path d="M19 28c-2-10 1-14 3-13-1 5 0 9 2 13zM45 28c2-10-1-14-3-13 1 5 0 9-2 13z" fill="'+c+'"/>'};
+function face(s){
+ var h=s.hair||[],hc=h[1],back='',hair='',front='';
+ switch(h[0]){
+  case'bun':back='<circle cx="32" cy="8" r="6.5" fill="'+hc+'"/>';hair=cap(hc);break;
+  case'long':back='<path d="M16 26c-2 20 0 28 5 31h22c5-3 7-11 5-31z" fill="'+hc+'"/>';hair=cap(hc);break;
+  case'cap':hair=cap(hc);break;case'bob':hair=bob(hc);break;case'sides':hair=sides(hc);break;
+  case'curly':back=[[19,22],[23,13],[32,9],[41,13],[45,22]].map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="7.5" fill="'+hc+'"/>'}).join('');hair=cap(hc);break;}
+ (s.acc||[]).forEach(function(a){var q=a.split(':'),c=q[1];
+  if(a=='glasses')front+='<circle cx="26.5" cy="26" r="4.8" fill="none" stroke="#222" stroke-width="1.4"/><circle cx="37.5" cy="26" r="4.8" fill="none" stroke="#222" stroke-width="1.4"/><path d="M31.3 26h1.4" stroke="#222" stroke-width="1.4"/>';
+  if(q[0]=='beard')hair+='<path d="M19 28c1 14 25 14 26 0-4 6-8 7-13 7s-9-1-13-7z" fill="'+c+'" stroke="#ccc" stroke-width=".5"/>';
+  if(q[0]=='stache')hair+='<path d="M24 31q8-4 16 0q-4 3-8 1q-4 2-8-1z" fill="'+c+'"/>';
+  if(a=='santa')front+='<path d="M17 19C17 5 27 3 33 3c7 0 14 5 14 16z" fill="#d32f2f"/><rect x="15" y="15" width="34" height="7" rx="3.5" fill="#fff" stroke="#ddd"/><circle cx="48" cy="6" r="4.5" fill="#fff" stroke="#ddd"/>';
+  if(a=='elf')front+='<path d="M17 17C19 5 27 2 33 2c8 2 13 8 14 15z" fill="#2e7d32"/><rect x="15" y="14" width="34" height="6" rx="3" fill="#c62f37"/><circle cx="47" cy="4" r="3.4" fill="#ffd54f" stroke="#c9a017"/>';
+  if(a=='antlers')front+='<path d="M22 14L16 4M16 4l-4 2M16 4l1-5M42 14l6-10M48 4l4 2M48 4l-1-5" stroke="#8a5a34" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+  if(a=='rednose')front+='<circle cx="32" cy="30" r="3" fill="#d32f2f"/>';
+  if(q[0]=='scarf')front+='<path d="M20 43q12 9 24 0l2 8q-14 9-28 0z" fill="'+c+'"/><rect x="38" y="46" width="6" height="14" rx="2" fill="'+c+'"/>';
+  if(q[0]=='beanie')front+='<path d="M18 19C18 7 26 4 32 4s14 3 14 15z" fill="'+c+'"/><rect x="16" y="16" width="32" height="6" rx="3" fill="#fff" stroke="#ddd"/><circle cx="32" cy="3" r="4" fill="#fff" stroke="#ddd"/>';
+  if(q[0]=='muffs')front+='<path d="M17 28C15 6 49 6 47 28" stroke="#444" stroke-width="2.5" fill="none"/><circle cx="17" cy="28" r="5" fill="'+c+'"/><circle cx="47" cy="28" r="5" fill="'+c+'"/>';
+  if(a=='holly')front+='<path d="M18 11q7-8 12 0q-7 4-12 0zM34 11q5-8 12 0q-7 4-12 0z" fill="#2e8b4a" stroke="#1b5a2e"/><circle cx="32" cy="10" r="2.6" fill="#d32f2f"/><circle cx="35" cy="12" r="2.2" fill="#d32f2f"/>';
+  if(a=='earrings')front+='<circle cx="19" cy="33" r="2" fill="#ffd54f"/><circle cx="45" cy="33" r="2" fill="#ffd54f"/>';
+  if(a=='bowtie')front+='<path d="M26 45l6 3-6 3zM38 45l-6 3 6 3z" fill="#c62f37"/><circle cx="32" cy="48" r="2" fill="#8e1b22"/>';
+ });
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="'+s.bg+'"/><path d="M6 64c0-15 11-21 26-21s26 6 26 21z" fill="'+s.shirt+'"/><rect x="27" y="36" width="10" height="10" rx="4" fill="'+s.skin+'"/>'+back+'<ellipse cx="32" cy="26" rx="13" ry="15" fill="'+s.skin+'"/>'+hair+'<circle cx="26.5" cy="26" r="1.8" fill="#222"/><circle cx="37.5" cy="26" r="1.8" fill="#222"/><path d="M27 34q5 4 10 0" stroke="#7a2e2e" stroke-width="1.8" fill="none" stroke-linecap="round"/>'+front+'</svg>';
+}
+var FACES={
+"Mr. Scrooge":{bg:"#cfd8dc",shirt:"#5d4037",skin:"#f0c9a0",hair:["sides","#b0b7bd"],acc:["glasses","beard:#e6e9ec"]},
+"Carol":{bg:"#f6d6d6",shirt:"#c62f37",skin:"#8d5a3b",hair:["bun","#2b1b17"],acc:["earrings"]},
+"Ben":{bg:"#d6e8d0",shirt:"#2e7d32",skin:"#f0c9a0",hair:["cap","#6d4c2f"],acc:["beard:#6d4c2f"]},
+"Noel":{bg:"#cfe3f5",shirt:"#1565c0",skin:"#e8b98f",acc:["beard:#fff","santa"]},
+"Holly":{bg:"#e8f5e9",shirt:"#6a1b9a",skin:"#c68642",hair:["bob","#1b1b1b"],acc:["holly"]},
+"Mr. Frost":{bg:"#dfe9f0",shirt:"#455a64",skin:"#f4d9c0",hair:["sides","#cfd8dc"],acc:["stache:#cfd8dc","scarf:#4fc3f7"]},
+"Nick":{bg:"#fff3cd",shirt:"#e53935",skin:"#f5d0b0",hair:["cap","#e0b34a"],acc:["elf"]},
+"Joy":{bg:"#ffe0b2",shirt:"#00897b",skin:"#e0ac84",hair:["long","#6d3b1e"],acc:["muffs:#d32f2f"]},
+"Eve":{bg:"#e1bee7",shirt:"#5e35b1",skin:"#8d5a3b",hair:["curly","#1b1b1b"],acc:["glasses"]},
+"Rudy":{bg:"#ffcdd2",shirt:"#6d4c41",skin:"#f5d0b0",hair:["cap","#8b4a2b"],acc:["antlers","rednose"]},
+"Jack":{bg:"#c8e6c9",shirt:"#1565c0",skin:"#c68642",acc:["beanie:#d32f2f","scarf:#fff"]},
+"Lord Winter":{bg:"#b0bec5",shirt:"#263238",skin:"#f0c9a0",hair:["sides","#e0e0e0"],acc:["stache:#e0e0e0","bowtie"]},
+"Hope":{bg:"#fff9c4",shirt:"#ec407a",skin:"#f5d0b0",hair:["long","#e0b34a"],acc:["earrings"]},
+"Gabe":{bg:"#c5e1a5",shirt:"#33691e",skin:"#8d5a3b",hair:["cap","#1b1b1b"],acc:["glasses"]},
+"Ivy":{bg:"#b2dfdb",shirt:"#00695c",skin:"#e8b98f",hair:["bun","#8b4a2b"],acc:["holly"]},
+"Tim":{bg:"#ffe0b2",shirt:"#e65100",skin:"#f0c9a0",hair:["cap","#5d4037"],acc:["elf"]},
+"Mary":{bg:"#f8bbd0",shirt:"#ad1457",skin:"#c68642",hair:["bob","#1b1b1b"],acc:["glasses"]},
+"Chris":{bg:"#d1c4e9",shirt:"#4527a0",skin:"#f5d0b0",hair:["curly","#e0b34a"],acc:["santa"]}};
+
+var EXF={"Mr. Humbug":{bg:"#d7ccc8",shirt:"#4e342e",skin:"#f0c9a0",hair:["sides","#9e9e9e"],acc:["glasses","stache:#9e9e9e","scarf:#8d6e63"]},
+"Anna":{bg:"#ffe0e6",shirt:"#d81b60",skin:"#f5d0b0",hair:["bun","#e0b34a"],acc:["earrings","holly"]},
+"Tom":{bg:"#d0e8ff",shirt:"#1976d2",skin:"#8d5a3b",hair:["cap","#1b1b1b"],acc:["beanie:#2e7d32"]},
+"Rose":{bg:"#e8f5e9",shirt:"#c62f37",skin:"#e0ac84",hair:["long","#6d3b1e"],acc:["glasses","muffs:#fff"]}};
+for(var nm in EXF)FACES[nm]=EXF[nm];
+FACES.Sam=FACES.Jack;
+
+var AVC={};
+function AV(x){var key=x.name+(x.k==='V'?'#':'');if(AVC[key])return AVC[key];var sv=face(FACES[x.name]);
+ if(x.k==='V')sv=sv.replace('</svg>','<path d="M8 8L56 56M56 8L8 56" stroke="#d32f2f" stroke-width="5" stroke-linecap="round"/></svg>');
+ return AVC[key]='data:image/svg+xml;utf8,'+encodeURIComponent(sv)}
+function itemSVG(t){if(t==='table')return'<div class="tbl"></div>';return ICON[t==='bed'?'bedV':t]||''}
+function artHTML(p){var n=p.n,h='',g=p.grid;
+ for(var r=0;r<n;r++)for(var c=0;c<n;c++){var rm=g[r][c].room,cl='fl '+FLOOR[ROOMS[rm]];
+  if(r==0||g[r-1][c].room!=rm)cl+=' wt';if(r==n-1||g[r+1][c].room!=rm)cl+=' wb';if(c==0||g[r][c-1].room!=rm)cl+=' wl';if(c==n-1||g[r][c+1].room!=rm)cl+=' wr';
+  h+='<div class="'+cl+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+'"></div>'}
+ p.items.forEach(function(it){var ic=it.t==='table'?'<div class="tbl"></div>':it.t==='bed'?(it.w>it.h?ICON.bedH:ICON.bedV):ICON[it.t];
+  h+='<div class="itm" style="grid-row:'+(it.r+1)+'/span '+it.h+';grid-column:'+(it.c+1)+'/span '+it.w+'">'+ic+'</div>'});
+ return '<div class="art">'+h+'</div>'}
+(function(){var m={chair:ICON.chair,bed:ICON.bedH,table:null,tv:ICON.tv,tree:ICON.tree,plant:ICON.plant,bath:ICON.bath,fire:ICON.fire,shelf:ICON.shelf,present:ICON.gift,
+ empty:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" fill="#fbeccd" stroke="#999" stroke-width="2"/></svg>',
+ table:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="3" y="8" width="42" height="32" rx="8" fill="#c62f37" stroke="#8a5a34" stroke-width="5"/></svg>'};
+ Array.prototype.forEach.call(document.querySelectorAll('img[data-ic]'),function(im){var k=im.getAttribute('data-ic');if(m[k])im.src='data:image/svg+xml;utf8,'+encodeURIComponent(m[k])})})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var STORE = 'christmas-murdoku-v2';
+  var S = { idx: 0, unlocked: 0, solved: {}, boards: {} };
+  try { var j = JSON.parse(localStorage.getItem(STORE)); if (j && typeof j === 'object') S = Object.assign(S, j); } catch (e) {}
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+  var screen = 'intro', tool = 'x', focusRC = [0, 0], noClickUntil = 0, badTimer = null;
+  function cur() { return PUZZLES[S.idx]; }
+  function B(p) { if (!S.boards[p.id]) S.boards[p.id] = { pos: {}, x: {}, pad: {}, murd: null, step: 0 }; return S.boards[p.id]; }
+  function person(p, k) { return p.people.filter(function (x) { return x.k === k; })[0]; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var XSVG = '<svg class="mx" viewBox="0 0 100 100" aria-hidden="true"><path d="M22 22L78 78M78 22L22 78"/></svg>';
+  var XSVG2 = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 22L78 78M78 22L22 78"/></svg>';
+
+  /* navigation */
+  function renderSteps() {
+    var h = '<button type="button" data-go="intro"' + (screen === 'intro' ? ' aria-current="true"' : '') + '>How to play</button>';
+    PUZZLES.forEach(function (p, i) {
+      var stars = p.stars ? ' ' + new Array(p.stars + 1).join('★') : '';
+      var cls = S.solved[p.id] ? ' class="done"' : '';
+      h += '<button type="button" data-go="' + i + '"' + cls + (i > S.unlocked ? ' disabled' : '') +
+        (screen === 'play' && S.idx === i ? ' aria-current="true"' : '') + '>' + p.nav + stars + '</button>';
+    });
+    $('#steps').innerHTML = h;
+  }
+  $('#steps').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.disabled) return;
+    var g = b.dataset.go;
+    if (g === 'intro') showIntro(); else startPuzzle(parseInt(g, 10));
+  });
+  function hasProgress() { return S.unlocked > 0 || Object.keys(S.boards).length > 0; }
+  function showIntro() {
+    screen = 'intro';
+    $('#s-intro').hidden = false; $('#s-play').hidden = true; $('#dock').hidden = true;
+    $('#reset').hidden = !hasProgress();
+    $('#goT').textContent = hasProgress() ? 'Continue →' : "Let's start →";
+    $('#goDe').textContent = hasProgress() ? 'Weiter' : "Los geht's!";
+    renderSteps(); window.scrollTo(0, 0);
+  }
+  function startPuzzle(i) {
+    S.idx = i; save(); screen = 'play'; tool = 'x'; focusRC = [0, 0];
+    $('#s-intro').hidden = true; var sp = $('#s-play'); sp.hidden = false; $('#dock').hidden = false;
+    sp.style.animation = 'none'; void sp.offsetWidth; sp.style.animation = '';
+    renderPuzzle(); renderSteps(); window.scrollTo(0, 0);
+  }
+  $('#go').addEventListener('click', function () { startPuzzle(Math.min(S.idx, S.unlocked)); });
+  var resetArmed = false;
+  $('#reset').addEventListener('click', function () {
+    var b = this;
+    if (!resetArmed) { resetArmed = true; b.textContent = 'Tap again to erase all progress'; setTimeout(function () { resetArmed = false; b.textContent = 'Start over'; }, 4000); return; }
+    S = { idx: 0, unlocked: 0, solved: {}, boards: {} }; save(); resetArmed = false; b.textContent = 'Start over'; showIntro();
+  });
+
+  /* puzzle screen */
+  function clueCard(x) {
+    return '<article class="clue" data-k="' + x.k + '"><img class="av" src="' + AV(x) + '" alt="">' +
+      '<div><h3>' + esc(x.name) + '</h3><p>' + esc(x.text) + '</p></div><span class="badge" aria-label="Letter ' + x.k + '">' + x.k + '</span></article>';
+  }
+  function windowsHTML(p) {
+    if (!p.windows) return '';
+    var tot = p.rows.reduce(function (a, b) { return a + b; }, 0), top = [0];
+    p.rows.forEach(function (h, i) { top.push(top[i] + h / tot * 100); });
+    var lab = (p.labels || []).map(function (l) {
+      return '<span class="rlabel" style="left:' + (l.c * 100 / p.n + 0.7) + '%;top:' + (l.edge === 'b' ? top[l.r + 1] : top[l.r] + 0.8) + '%' + (l.edge === 'b' ? ';transform:translateY(-50%)' : '') + '">' + l.t + '</span>';
+    }).join('');
+    return lab + p.windows.map(function (w) {
+      var e = w[0], r = w[1], c = w[2], cw = 100 / p.n, rh = top[r + 1] - top[r];
+      var st = w[3] != null ? w[3] : 0.18, ln = w[4] != null ? w[4] : 0.64;
+      if (e === 't' || e === 'b') return '<i class="wdw h" style="left:' + (c * cw + cw * st) + '%;width:' + (cw * ln) + '%;' + (e === 't' ? 'top' : 'bottom') + ':-5px;height:13px"></i>';
+      return '<i class="wdw v" style="top:' + (top[r] + rh * st) + '%;height:' + (rh * ln) + '%;' + (e === 'l' ? 'left' : 'right') + ':-5px;width:13px"></i>';
+    }).join('');
+  }
+  function renderPuzzle() {
+    var p = cur(), b = B(p), n = p.n;
+    var rowsFr = p.rows.map(function (h) { return h + 'fr'; }).join(' ');
+    var colL = p.cols.split('').map(function (c) { return '<span>' + c + '</span>'; }).join('');
+    var rowL = p.rows.map(function (_, i) { return '<span>' + (i + 1) + '</span>'; }).join('');
+    var h = '<div class="play" style="--n:' + n + ';--asp:' + p.asp + ';--rows:' + rowsFr + '">' +
+      '<aside class="left"><h2 class="ptitle">' + esc(p.title) + '</h2><p class="psub">' + esc(p.sub) + '</p>' +
+      '<div class="clues">' + p.people.map(clueCard).join('') + '</div></aside>' +
+      '<section class="mid"><div class="frame"><div></div><div class="cl">' + colL + '</div><div class="rl">' + rowL + '</div>' +
+      '<div class="board">' + artHTML(p) + windowsHTML(p) + '<div class="cells" id="cells" role="grid" aria-label="House plan"></div></div></div></section>' +
+      '<aside class="right"><p class="sticky">Detective, use the notepad first. Cross out ✘ the squares that are not possible!</p>' +
+      (p.empty ? '<div class="tip">💡 <b>Tip:</b> ' + (p.empty === 1 ? 'One room is empty in this puzzle!' : p.empty + ' rooms are empty in this puzzle!') + ' Nobody is in it.<span class="de">' + (p.empty === 1 ? 'In diesem Rätsel ist ein Raum leer!' : 'In diesem Rätsel sind ' + p.empty + ' Räume leer!') + ' Niemand ist darin.</span></div>' : '') +
+      '<div class="pad"><div class="pad-t">✎ Notepad – try your ideas here</div><div class="padgrid" id="padgrid"></div></div>' +
+      '<div class="murd"><h3>The murderer is…</h3><div class="mline" id="mline"></div><div class="picks" id="picks"></div></div>' +
+      (p.steps ? '<div class="help"><h3>Need help? Step by step</h3><ol id="steplist"></ol><button class="ghostbtn" id="stepbtn" type="button"></button></div>' : '') +
+      '</aside></div>';
+    $('#s-play').innerHTML = h;
+    renderAll();
+  }
+  function renderAll() { renderBoard(); renderPad(); renderMurd(); renderPalette(); renderSteplist(); renderDock(); }
+
+  function atMap(b) { var m = {}; Object.keys(b.pos).forEach(function (k) { m[b.pos[k][0] + ',' + b.pos[k][1]] = k; }); return m; }
+  function renderBoard() {
+    var p = cur(), b = B(p), n = p.n, rev = !!S.solved[p.id], at = atMap(b);
+    var af = document.activeElement, hadFocus = af && af.classList && af.classList.contains('cell');
+    var h = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+      var key = r + ',' + c, k = at[key], g = p.grid[r][c];
+      var lab = p.cols[c] + (r + 1) + ', ' + ROOMS[g.room] + (g.obj ? ', ' + g.obj : '') + (k ? ', letter ' + k : (b.x[key] ? ', crossed out' : ''));
+      h += '<button class="cell" type="button" role="gridcell" data-r="' + r + '" data-c="' + c + '" tabindex="' + (r === focusRC[0] && c === focusRC[1] ? 0 : -1) + '" aria-label="' + esc(lab) + '">' +
+        (b.x[key] && !k ? XSVG : '') +
+        (k ? '<span class="tok' + (rev ? ' rev' : '') + '" data-k="' + k + '"><span class="lt">' + k + '</span><img src="' + AV(person(p, k)) + '" alt="" draggable="false"></span>' : '') +
+        '</button>';
+    }
+    $('#cells').innerHTML = h;
+    if (hadFocus) { var f = $('.cell[data-r="' + focusRC[0] + '"][data-c="' + focusRC[1] + '"]'); if (f) f.focus(); }
+  }
+  function renderPad() {
+    var p = cur(), b = B(p), n = p.n, g = p.grid;
+    var h = '<span class="hl"></span>' + p.cols.split('').map(function (c) { return '<span class="hl">' + c + '</span>'; }).join('');
+    for (var r = 0; r < n; r++) {
+      h += '<span class="hl">' + (r + 1) + '</span>';
+      for (var c = 0; c < n; c++) {
+        var cls = 'pc';
+        if (r === 0 || g[r - 1][c].room !== g[r][c].room) cls += ' bt';
+        if (c === 0 || g[r][c - 1].room !== g[r][c].room) cls += ' bl';
+        if (r === n - 1) cls += ' bb';
+        if (c === n - 1) cls += ' br';
+        (p.windows || []).forEach(function (w) { if (w[1] === r && w[2] === c) cls += ' w' + w[0]; });
+        var key = r + ',' + c;
+        h += '<button type="button" class="' + cls + '" data-r="' + r + '" data-c="' + c + '" aria-label="Notepad ' + p.cols[c] + (r + 1) + (b.pad[key] ? ', crossed out' : '') + '">' + (b.pad[key] ? XSVG2 : '') + '</button>';
+      }
+    }
+    var el = $('#padgrid'); el.style.setProperty('--n', n); el.innerHTML = h;
+  }
+  $('#s-play').addEventListener('click', function (e) {
+    var pc = e.target.closest('.pc');
+    if (pc) {
+      var p = cur(), b = B(p), key = pc.dataset.r + ',' + pc.dataset.c;
+      if (b.pad[key]) delete b.pad[key]; else b.pad[key] = 1;
+      save(); renderPad(); return;
+    }
+    var pk = e.target.closest('.pick');
+    if (pk) {
+      if (S.solved[cur().id]) return;
+      var b2 = B(cur()); b2.murd = b2.murd === pk.dataset.k ? null : pk.dataset.k; save(); renderMurd(); return;
+    }
+    if (e.target.id === 'stepbtn') { var b3 = B(cur()); b3.step = Math.min(cur().steps.length, (b3.step || 0) + 1); save(); renderSteplist(); }
+  });
+  function renderMurd() {
+    var p = cur(), b = B(p);
+    var m = b.murd ? person(p, b.murd).name : '';
+    $('#mline').textContent = m;
+    $('#picks').innerHTML = p.people.filter(function (x) { return x.k !== 'V'; }).map(function (x) {
+      return '<button type="button" class="pick" data-k="' + x.k + '" aria-pressed="' + (b.murd === x.k) + '"><img src="' + AV(x) + '" alt="">' + esc(x.name) + '</button>';
+    }).join('');
+  }
+  function renderSteplist() {
+    var p = cur(); if (!p.steps) return;
+    var b = B(p), s = b.step || 0;
+    $('#steplist').innerHTML = p.steps.slice(0, s).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+    var btn = $('#stepbtn');
+    btn.textContent = s >= p.steps.length ? 'That was the last step' : 'Show step ' + (s + 1);
+    btn.disabled = s >= p.steps.length;
+  }
+  function renderPalette() {
+    var p = cur(), b = B(p), done = !!S.solved[p.id];
+    var h = '<button type="button" class="chip tool" data-t="x" aria-pressed="' + (tool === 'x') + '" aria-label="Cross out"><span class="cf">✘</span><span class="cb"></span><span class="cn">Cross out</span></button>';
+    p.people.forEach(function (x) {
+      h += '<button type="button" class="chip' + (b.pos[x.k] ? ' placed' : '') + '" data-t="' + x.k + '" aria-pressed="' + (tool === x.k) + '" aria-label="' + esc(x.name) + ', letter ' + x.k + '">' +
+        '<span class="cf"><img src="' + AV(x) + '" alt="" draggable="false"></span><span class="cb">' + x.k + '</span><span class="cn">' + esc(x.name.replace('Mr. ', '').replace('Lord ', '')) + '</span></button>';
+    });
+    h += '<button type="button" class="chip tool" data-t="erase" aria-pressed="' + (tool === 'erase') + '" aria-label="Erase"><span class="cf">⌫</span><span class="cb"></span><span class="cn">Erase</span></button>';
+    $('#palette').innerHTML = h;
+    $('#palette').style.opacity = done ? .5 : 1;
+  }
+  var DEFAULT = 'Tap a letter, then tap a square. Or drag the letter onto the house.';
+  function say(t, kind) { var m = $('#msg'); m.textContent = t; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+  function renderDock() {
+    var p = cur(), btn = $('#solve');
+    if (S.solved[p.id]) {
+      var last = S.idx >= PUZZLES.length - 1;
+      btn.textContent = last ? 'Play again' : 'Next puzzle →'; btn.classList.add('next');
+      say('Solved! The murderer is ' + person(p, p.murderer).name + '.', 'good');
+    } else {
+      btn.textContent = 'Solve'; btn.classList.remove('next');
+      if (!$('#msg').textContent || $('#msg').classList.contains('good')) say(DEFAULT);
+    }
+  }
+
+  /* tools and placement */
+  function selectTool(t) { tool = (tool === t && t !== 'x') ? 'x' : t; renderPalette(); say(DEFAULT); }
+  $('#palette').addEventListener('click', function (e) {
+    var c = e.target.closest('.chip'); if (!c || e.detail !== 0) return;
+    selectTool(c.dataset.t);
+  });
+  function tokAt(b, key) { var m = atMap(b); return m[key]; }
+  function removeTok(b, k) { delete b.pos[k]; }
+  function warn(text, r, c) {
+    say(text, 'warn');
+    var el = $('.cell[data-r="' + r + '"][data-c="' + c + '"]');
+    if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+  }
+  function place(k, r, c) {
+    var p = cur(), b = B(p), g = p.grid[r][c], key = r + ',' + c;
+    if (BLOCK[g.obj]) { warn("A suspect can't be here. There is " + OBJ[g.obj] + ' in this square.', r, c); return false; }
+    var other = tokAt(b, key); if (other && other !== k) delete b.pos[other];
+    b.pos[k] = [r, c]; delete b.x[key];
+    tool = 'x'; say(DEFAULT);
+    return true;
+  }
+  function applyTool(r, c) {
+    var p = cur(); if (S.solved[p.id]) { say('This puzzle is solved. Press Next puzzle.', 'good'); return; }
+    var b = B(p), key = r + ',' + c, k = tokAt(b, key);
+    if (tool === 'x') { if (k) removeTok(b, k); else if (b.x[key]) delete b.x[key]; else b.x[key] = 1; }
+    else if (tool === 'erase') { delete b.x[key]; if (k) removeTok(b, k); }
+    else { if (k === tool) removeTok(b, k); else if (!place(tool, r, c)) return renderPalette(); }
+    save(); renderBoard(); renderPalette();
+  }
+  $('#s-play').addEventListener('click', function (e) {
+    var cell = e.target.closest('.cell'); if (!cell || Date.now() < noClickUntil) return;
+    focusRC = [+cell.dataset.r, +cell.dataset.c];
+    applyTool(focusRC[0], focusRC[1]);
+    var f = $('.cell[data-r="' + focusRC[0] + '"][data-c="' + focusRC[1] + '"]'); if (f) f.focus({ preventScroll: true });
+  });
+  $('#s-play').addEventListener('keydown', function (e) {
+    var cell = e.target.closest && e.target.closest('.cell'); if (!cell) return;
+    var p = cur(), b = B(p), r = +cell.dataset.r, c = +cell.dataset.c, n = p.n, key = r + ',' + c, k = e.key, nr = r, nc = c;
+    if (S.solved[p.id]) return;
+    if (k === 'ArrowUp') nr--; else if (k === 'ArrowDown') nr++; else if (k === 'ArrowLeft') nc--; else if (k === 'ArrowRight') nc++;
+    else if (k === 'Backspace' || k === 'Delete' || k === '0') {
+      e.preventDefault(); var t = tokAt(b, key); if (t) removeTok(b, t); delete b.x[key]; save(); renderBoard(); renderPalette(); return;
+    } else if (k.length === 1) {
+      var up = k.toUpperCase();
+      if (up === 'X') { e.preventDefault(); var t2 = tokAt(b, key); if (t2) removeTok(b, t2); else if (b.x[key]) delete b.x[key]; else b.x[key] = 1; save(); renderBoard(); renderPalette(); return; }
+      if (person(p, up)) { e.preventDefault(); if (place(up, r, c)) { save(); renderBoard(); renderPalette(); } return; }
+      return;
+    } else return;
+    e.preventDefault();
+    if (nr < 0 || nc < 0 || nr >= n || nc >= n) return;
+    focusRC = [nr, nc]; renderBoard();
+    var f = $('.cell[data-r="' + nr + '"][data-c="' + nc + '"]'); if (f) f.focus();
+  });
+
+  /* drag with pointer events (mouse, pen and touch) */
+  var drag = null;
+  function startDrag(e, src) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (S.solved[cur().id]) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, src: src, active: false, ghost: null, over: null };
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (screen !== 'play') return;
+    var tk = e.target.closest && e.target.closest('.tok:not(.ghost)');
+    if (tk && tk.closest('#cells')) { startDrag(e, { type: 'tok', k: tk.dataset.k }); return; }
+    var ch = e.target.closest && e.target.closest('.chip');
+    if (ch && ch.closest('#palette')) startDrag(e, { type: 'chip', k: ch.dataset.t });
+  });
+  function mkGhost(k) {
+    var g = document.createElement('div'); g.className = 'tok ghost'; g.dataset.k = k; g.innerHTML = '<span class="lt">' + k + '</span>';
+    document.body.appendChild(g); return g;
+  }
+  document.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.active && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) {
+      if (drag.src.type === 'chip' && (drag.src.k === 'x' || drag.src.k === 'erase')) { drag = null; return; }
+      drag.active = true; drag.ghost = mkGhost(drag.src.k); document.body.classList.add('dragging');
+    }
+    if (drag.active) {
+      drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+      var el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest ? el.closest('.cell') : null;
+      if (cell !== drag.over) { if (drag.over) drag.over.classList.remove('over'); if (cell) cell.classList.add('over'); drag.over = cell; }
+      e.preventDefault();
+    }
+  }, { passive: false });
+  function endDrag(e, cancel) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null;
+    if (d.ghost) d.ghost.remove();
+    if (d.over) d.over.classList.remove('over');
+    document.body.classList.remove('dragging');
+    if (d.active) {
+      noClickUntil = Date.now() + 300;
+      if (cancel) return;
+      var el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest ? el.closest('.cell') : null;
+      var b = B(cur());
+      if (cell) { if (place(d.src.k, +cell.dataset.r, +cell.dataset.c)) { save(); renderBoard(); renderPalette(); } }
+      else if (d.src.type === 'tok') { removeTok(b, d.src.k); save(); renderBoard(); renderPalette(); }
+    } else if (!cancel && d.src.type === 'chip') {
+      selectTool(d.src.k);
+    }
+  }
+  document.addEventListener('pointerup', function (e) { endDrag(e, false); });
+  document.addEventListener('pointercancel', function (e) { endDrag(e, true); });
+
+  /* solve */
+  function flagBad(keys) {
+    clearBad();
+    keys.forEach(function (k) {
+      $$('.clue[data-k="' + k + '"]').forEach(function (el) { el.classList.add('bad'); });
+      $$('.tok[data-k="' + k + '"]').forEach(function (el) { el.classList.add('bad'); });
+    });
+    badTimer = setTimeout(clearBad, 3500);
+  }
+  function clearBad() { clearTimeout(badTimer); $$('.clue.bad, .tok.bad, .chip.need').forEach(function (el) { el.classList.remove('bad', 'need'); }); }
+  function names(p, keys) { return keys.map(function (k) { return person(p, k).name + ' (' + k + ')'; }).join(', '); }
+  $('#solve').addEventListener('click', function () {
+    var p = cur(), b = B(p);
+    if (S.solved[p.id]) return next();
+    var res = evaluate(p, b.pos, b.murd);
+    switch (res.code) {
+      case 'missing':
+        say('Not everyone is in the house yet. Missing: ' + names(p, res.keys) + '.', 'warn');
+        clearBad(); res.keys.forEach(function (k) { var c = $('.chip[data-t="' + k + '"]'); if (c) c.classList.add('need'); });
+        badTimer = setTimeout(clearBad, 3500); return;
+      case 'row': say('Two people are in the same row. Each row has one person.', 'warn'); return flagBad(res.keys);
+      case 'col': say('Two people are in the same column. Each column has one person.', 'warn'); return flagBad(res.keys);
+      case 'clue': say('Read the clue again for ' + names(p, res.keys) + '.', 'warn'); return flagBad(res.keys);
+      case 'alone': say(person(p, 'V').name + ' must be alone with one person in a room. Check the rooms.', 'warn'); return flagBad(['V']);
+      case 'pick': say('The letters are good! Now choose the murderer. Tap a name.', 'warn'); return;
+      case 'wrongM': say('Almost! Who is in the room with ' + person(p, 'V').name + '?', 'warn'); return;
+      case 'ok': return win(res.murderer);
+    }
+  });
+  function win(k) {
+    var p = cur();
+    S.solved[p.id] = true; S.unlocked = Math.max(S.unlocked, Math.min(S.idx + 1, PUZZLES.length - 1)); save();
+    clearBad(); renderBoard(); renderPalette(); renderDock(); renderSteps();
+    var pe = person(p, k), last = S.idx >= PUZZLES.length - 1;
+    $('#winAv').src = AV(pe);
+    $('#winT').textContent = last ? 'All cases solved!' : 'Case solved!';
+    $('#winP').innerHTML = 'The murderer is <b>' + esc(pe.name) + '</b>!' + (last ? '<br>You are a super detective.' : '');
+    $('#winNext').textContent = last ? 'Play again' : 'Next puzzle →';
+    $('#win').hidden = false; $('#winNext').focus();
+  }
+  function next() {
+    $('#win').hidden = true;
+    if (S.idx >= PUZZLES.length - 1) { S = { idx: 0, unlocked: 0, solved: {}, boards: {} }; save(); showIntro(); return; }
+    startPuzzle(S.idx + 1);
+  }
+  $('#winNext').addEventListener('click', next);
+  $('#winLook').addEventListener('click', function () { $('#win').hidden = true; });
+
+  showIntro();
+})();
+</script>
+
+</body></html>
